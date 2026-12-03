@@ -28,7 +28,7 @@ Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順�
 - Next.js（App Router）ではルートをファイル配置で定義する。`page.tsx` が画面、`route.ts` がAPIエンドポイント
 - 動的パラメータは `[id]` ディレクトリ名で表現する
 - Laravel/Rails の1つのコントローラに7つのアクションをまとめる方式とは異なり、Next.jsではアクションごとに別ファイルになる
-- データ保存系（POST/PUT/DELETE）は `route.ts` でAPIとして実装し、画面側（`page.tsx`）から呼び出形になる
+- データ保存系（POST/PUT/DELETE）は `route.ts` でAPIとして実装し、画面側（`page.tsx`）から呼び出す形になる
 
 **つまずいた点・注意点**
 
@@ -49,7 +49,7 @@ Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順�
 | PUT/PATCH | `/api/articles/:id` | `app/api/articles/[id]/route.ts` | 記事更新 |
 | DELETE | `/api/articles/:id` | `app/api/articles/[id]/route.ts` | 記事削除 |
 
-#### 手を動かす課題：記事CRUDの7ルトをファイル配置で定義し、curlで確認する
+#### 手を動かす課題：記事CRUDの7ルートをファイル配置で定義し、curlで確認する
 
 **1. ページ（画面）を作成**
 
@@ -118,7 +118,7 @@ curl -X DELETE http://localhost:3000/api/articles/1
 | コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き） |
 | ルートの定義 | `config/routes.rb` に記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
 | モデルの生成 | `rails generate model <Name>` | `php artisan make:model <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
-| マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMをう場合あり） |
+| マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | インタラクティブコンソール | `rails console` | `php artisan tinker` | なし（Node.js の `node` コマンドで代替） |
 | 開発サーバー起動 | `rails server` | `php artisan serve` | `npm run dev` |
 | 本番ビルド | なし（インタプリタ型） | なし（インタプリタ型） | `npm run build` |
