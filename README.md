@@ -56,7 +56,8 @@ node
 ```javascript
 const user = {
   name: 'Test User',
-  email: 'test@example.com'
+  email: 'test@example.com',
+  password: 'password'
 };
 console.log(user);
 ```
@@ -65,8 +66,8 @@ console.log(user);
 
 ```javascript
 const users = [
-  { name: 'Test User', email: 'test@example.com' },
-  { name: 'Admin User', email: 'admin@example.com' }
+  { name: 'Test User', email: 'test@example.com', password: 'password' },
+  { name: 'Admin User', email: 'admin@example.com', password: 'password' }
 ];
 users.map(u => u.email);
 ```
