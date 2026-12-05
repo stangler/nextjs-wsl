@@ -3,7 +3,7 @@
 Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
 - 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
-- 進捗サマリ：**3 / 14 モジュール完了**（フェーズ1 進行中）
+- 進捗サマリ：**4 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
 
@@ -380,6 +380,265 @@ npm run dev
 | 条件分岐 | 三項演算子 / `&&` | `@if` | `if` |
 | 部品化 | コンポーネント + `children` | `<x-card>` + `$slot` | パーシャル + `render layout:` |
 | リンク | `<Link href>` | `route('articles.show', $id)` | `article_path(id)` |
+
+---
+
+### 4. バリデーションとフォーム — 2026-12-06 ✅ 完了
+
+**やったこと**
+
+- `npm install zod` で zod を追加（v4.6.7）
+- `app/articles/new/actions.ts` を作成し、`articleSchema`（title: 必須・最大100文字、body: 必須）と Server Action `createArticle` を実装。エラーメッセージは zod のスキーマに日本語で記述
+- Server Action は `useActionState` のシグネチャに合わせて `(prevState, formData)` を受け取り、NG のときは `{ errors, values, saved: false }` を返す
+- `app/articles/new/ArticleForm.tsx` を Client Component として作成。`useActionState` で結果を受け取り、`defaultValue={state.values.title}` で入力値を保持、エラーを項目ごとに表示
+- `app/articles/new/page.tsx` はフォームを配置するだけの Server Component に変更
+- 空送信・title 101文字・title 100文字ちょうど・正常値の4パターンを、Playwright（headless Chrome）で実際にフォームを送信して確認（結果は下の「手を動かす課題」の手順6）
+- `npx tsc --noEmit` と `npm run build` が通ることを確認
+
+**Laravel・Rails との違いメモ**
+
+- **Next.js にはフレームワーク標準のバリデーションが無い。** Laravel は FormRequest の `rules()`、Rails はモデルの `validates`、Django はフォームクラスのフィールド定義が検証を担うが、Next.js（React）にはその層が存在しない。zod のようなスキーマライブラリを自分で足し、検証コードも自分で書く
+- **フォームとバリデーションの結合が無い。** Laravel / Rails / Django は「フォームを定義すれば検証と値の復元が付いてくる」が、React では `<input name="title">` と zod スキーマは別物。`formData.get("title")` で取り出して `safeParse` に渡す橋渡しを自分で書く。値の復元も `defaultValue` を自分で書く
+- **検証をどこで走らせるかを選べる。** Laravel / Rails はサーバー側で必ず検証する。React はクライアント（`onChange` など）でもサーバー（Server Action）でも書ける。今回は Server Action 側だけに置き、ブラウザ標準の検証は `noValidate` で止めて、サーバーの結果だけを表示する形にした
+- **Server Action はコントローラのアクションに近い。** `<form action={formAction}>` で POST され、関数が `FormData` を受け取る。Laravel の `store` メソッド、Rails の `create` アクションに相当する。ただし「ルートを定義する」必要はなく、関数を直接フォームに渡す
+- **戻り値で画面の状態を返すのが React 流。** Laravel は 302 リダイレクト＋セッション、Rails / Django は同じテンプレートを再描画する。Next.js は「Server Action の戻り値を `useActionState` が受け取り、同じコンポーネントが再レンダリングされる」という形。ページ遷移は起きない
+- **`'use server'` を付けたファイルは非同期関数しかエクスポートできない。** スキーマや初期状態のオブジェクトは同じファイルに置けず、クライアント側（`ArticleForm.tsx`）に置くか別ファイルに分ける必要がある。Laravel / Rails には無い制約
+- **認可はフレームワークの機能ではなく自前。** Laravel の FormRequest の `authorize()` に相当するものは無い。Server Action は誰でも POST できるエンドポイントなので、認証・認可・入力検証をアクションの中で必ず行う（Next.js のドキュメントにも明記されている）
+
+**つまずいた点・注意点**
+
+- `'use server'` を付けたファイルから、**関数以外（スキーマ・定数）をエクスポートできない**。ビルド時に「Only async functions are allowed to be exported in a "use server" file」で落ちる。型（`interface`）は消えるので問題ないが、値はエクスポートしない
+- zod の v4 では、エラーメッセージの指定が `{ message: "..." }` から `{ error: "..." }` に変わった。v3 の記事をそのまま写すと型エラーになる。`z.string({ error: ... })` は型が合わないとき、`min` / `max` は `{ error: ... }` を使う
+- **`required` 属性を付けるとブラウザが送信を止めてしまい、Server Action が呼ばれない。** 空送信のテストが通らなくなるので、フォームに `noValidate` を付けてブラウザ検証を無効化し、サーバー側の結果を表示する形にした
+- `useActionState` を使うと、Server Action の第1引数に `prevState` が増える。シグネチャを `(prevState, formData)` にしないと値がずれる
+- 入力値の保持に `defaultValue` を使っている。`value` + `onChange` の制御コンポーネントにすると、Server Action の結果を受け取るたびに state を同期させる必要が出て複雑になる
+- Server Action の戻り値はクライアントへシリアライズされる。DB のレコードをそのまま返さず、UI に必要な形だけを返す
+- `z.string().trim()` を入れると、前後の空白だけの入力を必須エラーにできる。`min(1)` より前に置くのがポイント
+- 開発サーバーの停止は `lsof -ti:3133 -sTCP:LISTEN | xargs -r kill` では効かないことがある。`next dev` は npm 経由のラッパーと `next-server` の2プロセス構成なので、`ss -ltnp` で実際のリスナー PID を確認して `kill` する
+
+#### 手を動かす課題：Server Action と zod で記事投稿フォームを検証し、エラー時に入力値を残す
+
+**1. zod をインストール**
+
+```bash
+npm install zod
+```
+
+**2. Server Action（`app/articles/new/actions.ts`）**
+
+```ts
+"use server";
+
+import { z } from "zod";
+
+export interface ArticleFormState {
+  errors: {
+    title?: string[];
+    body?: string[];
+  };
+  // エラー時にフォームへ戻す入力値
+  values: {
+    title: string;
+    body: string;
+  };
+  saved: boolean;
+}
+
+const articleSchema = z.object({
+  title: z
+    .string({ error: "タイトルは必須です" })
+    .trim()
+    .min(1, { error: "タイトルは必須です" })
+    .max(100, { error: "タイトルは100文字以内で入力してください" }),
+  body: z
+    .string({ error: "本文は必須です" })
+    .trim()
+    .min(1, { error: "本文は必須です" }),
+});
+
+export async function createArticle(
+  _prevState: ArticleFormState,
+  formData: FormData,
+): Promise<ArticleFormState> {
+  const values = {
+    title: String(formData.get("title") ?? ""),
+    body: String(formData.get("body") ?? ""),
+  };
+
+  const result = articleSchema.safeParse(values);
+
+  if (!result.success) {
+    return {
+      errors: result.error.flatten().fieldErrors,
+      values,
+      saved: false,
+    };
+  }
+
+  // 保存処理はまだ無いので、これまでどおりのレスポンスを返す
+  return {
+    errors: {},
+    values: result.data,
+    saved: true,
+  };
+}
+```
+
+**3. フォーム（`app/articles/new/ArticleForm.tsx`）**
+
+```tsx
+"use client";
+
+import { useActionState } from "react";
+
+import { createArticle, type ArticleFormState } from "./actions";
+
+const initialState: ArticleFormState = {
+  errors: {},
+  values: { title: "", body: "" },
+  saved: false,
+};
+
+export default function ArticleForm() {
+  const [state, formAction, pending] = useActionState(createArticle, initialState);
+
+  const errors = Object.values(state.errors).flat();
+
+  if (state.saved) {
+    return <p>記事を保存しました</p>;
+  }
+
+  return (
+    <>
+      {errors.length > 0 && (
+        <div className="mb-4 rounded-lg border border-red-600 bg-red-50 p-4 text-red-700">
+          <p>{errors.length} 件のエラーがあります。</p>
+          <ul className="mt-2 list-disc pl-5">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* noValidate: ブラウザの検証を止めて、Server Action の検証結果を表示する */}
+      <form action={formAction} noValidate>
+        <div className="mb-4">
+          <label htmlFor="title" className="mb-1 block font-bold">
+            タイトル
+          </label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            defaultValue={state.values.title}
+            aria-invalid={state.errors.title ? true : undefined}
+            aria-describedby={state.errors.title ? "title-error" : undefined}
+            className={`w-full rounded border px-2 py-1 ${
+              state.errors.title ? "border-red-600" : "border-gray-400"
+            }`}
+          />
+          {state.errors.title?.map((error) => (
+            <p key={error} id="title-error" className="mt-1 text-sm text-red-700">
+              {error}
+            </p>
+          ))}
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="body" className="mb-1 block font-bold">
+            本文
+          </label>
+          <textarea
+            id="body"
+            name="body"
+            rows={6}
+            defaultValue={state.values.body}
+            aria-invalid={state.errors.body ? true : undefined}
+            aria-describedby={state.errors.body ? "body-error" : undefined}
+            className={`w-full rounded border px-2 py-1 ${
+              state.errors.body ? "border-red-600" : "border-gray-400"
+            }`}
+          />
+          {state.errors.body?.map((error) => (
+            <p key={error} id="body-error" className="mt-1 text-sm text-red-700">
+              {error}
+            </p>
+          ))}
+        </div>
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+        >
+          {pending ? "保存中..." : "保存する"}
+        </button>
+      </form>
+    </>
+  );
+}
+```
+
+**4. ページ（`app/articles/new/page.tsx`）**
+
+```tsx
+import Link from "next/link";
+
+import ArticleForm from "./ArticleForm";
+
+export const metadata = {
+  title: "記事作成",
+};
+
+export default function ArticlesNewPage() {
+  return (
+    <>
+      <h1 className="mb-4 text-2xl font-bold">記事作成</h1>
+      <ArticleForm />
+      <p className="mt-4">
+        <Link href="/articles" className="text-blue-600 underline">
+          一覧へ戻る
+        </Link>
+      </p>
+    </>
+  );
+}
+```
+
+**5. 型とビルドの確認**
+
+```bash
+npx tsc --noEmit
+npm run build
+```
+
+**6. ブラウザで動作確認**
+
+```bash
+npm run dev
+```
+
+- `http://localhost:3000/articles/new` → フォームが表示される
+- 空のまま送信 → 「タイトルは必須です」「本文は必須です」の2件
+- タイトルに101文字入れて送信 → 「タイトルは100文字以内で入力してください」。入力した101文字と本文がフォームに残る
+- タイトル100文字ちょうど → 「記事を保存しました」
+- 正常な値 → 「記事を保存しました」
+
+#### Next.js と Laravel・Rails の対応表（バリデーション）
+
+| 項目 | Next.js（Server Action + zod） | Laravel | Rails |
+|---|---|---|---|
+| 検証の置き場所 | Server Action + zod スキーマ（自作） | FormRequest の `rules()` | モデルの `validates` |
+| 必須 | `z.string().trim().min(1, ...)` | `'required'` | `presence: true` |
+| 最大文字数 | `.max(100, ...)` | `'max:100'` | `length: { maximum: 100 }` |
+| 許可する属性の制限 | スキーマに定義（`formData.get` で明示的に取り出す） | モデルの `$fillable` / `$guarded` | Strong Parameters（`permit`） |
+| 認可 | Server Action 内で自前（`auth()` など） | FormRequest の `authorize()` | Pundit / CanCanCan |
+| 検証済みデータ | `result.data` | `$request->validated()` | `article_params` |
+| 検証失敗時の応答 | Server Action が `{ errors, values }` を返す | 302 リダイレクト＋セッション | `render :new, status: :unprocessable_content` |
+| 入力値の復元 | `defaultValue={state.values.title}` | `old('title')` を明示 | `form_with` が自動 |
+| エラーの表示 | `useActionState` の `state.errors` | `$errors` / `@error` | `@article.errors` |
+| エラーメッセージの言語 | zod スキーマに直接書く | `lang/ja/validation.php` | `config/locales/ja.yml` |
 
 ---
 
