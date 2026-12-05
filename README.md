@@ -85,7 +85,7 @@ users.map(u => u.email);
 **やったこと**
 
 - `app/articles/page.tsx` を作成し、記事一覧ページ（`GET /articles`）を実装
-- `app/articles/new/page.tsx` 作成し、記事作成フォームページ（`GET /articles/new`）を実装
+- `app/articles/new/page.tsx` を作成し、記事作成フォームページ（`GET /articles/new`）を実装
 - `app/articles/[id]/page.tsx` を作成し、記事詳細ページ（`GET /articles/:id`）を実装
 - `app/articles/[id]/edit/page.tsx` を作成し、記事編集フォームページ（`GET /articles/:id/edit`）を実装
 - `app/api/articles/route.ts` を作成し、記事保存API（`POST /api/articles`）を実装
