@@ -3,7 +3,7 @@
 Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
 - 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
-- 進捗サマリ：**4 / 14 モジュール完了**（フェーズ1 進行中）
+- 進捗サマリ：**5 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
 
@@ -36,7 +36,7 @@ Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順�
 | マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | インタラクティブコンソール | `rails console` | `php artisan tinker` | なし（Node.js の `node` コマンドで代替） |
 | 開発サーバー起動 | `rails server` | `php artisan serve` | `npm run dev` |
-| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ型） | `npm run build` |
+| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ） | `npm run build` |
 | 本番サーバー起動 | `rails server`（productionモード） | `php artisan serve` | `npm start` |
 
 **つまずいた点・注意点**
@@ -150,14 +150,10 @@ mkdir -p 'app/api/articles/[id]'
 
 ```bash
 # POST
-curl -X POST http://localhost:3000/api/articles \
-  -H "Content-Type: application/json" \
-  -d '{"title":"テスト記事","content":"本文です"}'
+curl -X POST http://localhost:3000/api/articles   -H "Content-Type: application/json"   -d '{"title":"テスト記事","content":"本文です"}'
 
 # PUT
-curl -X PUT http://localhost:3000/api/articles/1 \
-  -H "Content-Type: application/json" \
-  -d '{"title":"更新された記事"}'
+curl -X PUT http://localhost:3000/api/articles/1   -H "Content-Type: application/json"   -d '{"title":"更新された記事"}'
 
 # DELETE
 curl -X DELETE http://localhost:3000/api/articles/1
@@ -365,7 +361,7 @@ npm run dev
 ```
 
 - `http://localhost:3000/articles` → 一覧、リンク3件、共通ヘッダー・フッター
-- `http://localhost:3000/articles/1` → 詳細、カード表示。`dangerouslySetInnerHTML` は太字、`{article.body}` はタグが文字のまま表示
+- `http://localhost:3000/articles/1` → 詳細、カード表示`dangerouslySetInnerHTML` は太字、`{article.body}` はタグが文字のまま表示
 - `http://localhost:3000/articles/99` → 404
 
 #### Next.js と Laravel・Rails の対応表（ビュー）
@@ -375,7 +371,7 @@ npm run dev
 | レイアウトの適用 | `layout.tsx` が自動適用 | 子ビューに `@extends` | コントローラ名と同名のレイアウトが自動適用 |
 | 差し込み位置 | `{children}` | `@yield('content')` | `yield` |
 | 値の出力（エスケープあり） | `{x}` | `{{ $x }}` | `<%= x %>` |
-| 値の出力（エスケープなし） | `dangerouslySetInnerHTML` | `{!! $x !!}` | `<%= raw x %>` |
+| 値の出力エスケープなし） | `dangerouslySetInnerHTML` | `{!! $x !!}` | `<%= raw x %>` |
 | 繰り返し | `map` | `@foreach` | `each` |
 | 条件分岐 | 三項演算子 / `&&` | `@if` | `if` |
 | 部品化 | コンポーネント + `children` | `<x-card>` + `$slot` | パーシャル + `render layout:` |
@@ -390,7 +386,7 @@ npm run dev
 - `npm install zod` で zod を追加（v4.6.7）
 - `app/articles/new/actions.ts` を作成し、`articleSchema`（title: 必須・最大100文字、body: 必須）と Server Action `createArticle` を実装。エラーメッセージは zod のスキーマに日本語で記述
 - Server Action は `useActionState` のシグネチャに合わせて `(prevState, formData)` を受け取り、NG のときは `{ errors, values, saved: false }` を返す
-- `app/articles/new/ArticleForm.tsx` を Client Component として作成。`useActionState` で結果を受け取り、`defaultValue={state.values.title}` で入力値を保持、エラーを項目ごとに表示
+- `app/articles/new/ArticleForm.tsx` を Client Component として作成。`useActionState` で結果を受け取り、`defaultValue={state.values.title}` で入力値を保持エラーを項目ごとに表示
 - `app/articles/new/page.tsx` はフォームを配置するだけの Server Component に変更
 - 空送信・title 101文字・title 100文字ちょうど・正常値の4パターンを、Playwright（headless Chrome）で実際にフォームを送信して確認（結果は下の「手を動かす課題」の手順6）
 - `npx tsc --noEmit` と `npm run build` が通ることを確認
@@ -401,7 +397,7 @@ npm run dev
 - **フォームとバリデーションの結合が無い。** Laravel / Rails / Django は「フォームを定義すれば検証と値の復元が付いてくる」が、React では `<input name="title">` と zod スキーマは別物。`formData.get("title")` で取り出して `safeParse` に渡す橋渡しを自分で書く。値の復元も `defaultValue` を自分で書く
 - **検証をどこで走らせるかを選べる。** Laravel / Rails はサーバー側で必ず検証する。React はクライアント（`onChange` など）でもサーバー（Server Action）でも書ける。今回は Server Action 側だけに置き、ブラウザ標準の検証は `noValidate` で止めて、サーバーの結果だけを表示する形にした
 - **Server Action はコントローラのアクションに近い。** `<form action={formAction}>` で POST され、関数が `FormData` を受け取る。Laravel の `store` メソッド、Rails の `create` アクションに相当する。ただし「ルートを定義する」必要はなく、関数を直接フォームに渡す
-- **戻り値で画面の状態を返すのが React 流。** Laravel は 302 リダイレクト＋セッション、Rails / Django は同じテンプレートを再描画する。Next.js は「Server Action の戻り値を `useActionState` が受け取り、同じコンポーネントが再レンダリングされる」という形。ページ遷移は起きない
+- **戻り値で画面の状態を返すのが React 流。** Laravel は 302 リダイレクト＋セッション、Rails / Django は同じテンプレートを再描画する。Next.js は「Server Action の戻り値を `useActionState` が受取り、同じコンポーネントが再レンダリングされる」という形。ページ遷移は起きない
 - **`'use server'` を付けたファイルは非同期関数しかエクスポートできない。** スキーマや初期状態のオブジェクトは同じファイルに置けず、クライアント側（`ArticleForm.tsx`）に置くか別ファイルに分ける必要がある。Laravel / Rails には無い制約
 - **認可はフレームワークの機能ではなく自前。** Laravel の FormRequest の `authorize()` に相当するものは無い。Server Action は誰でも POST できるエンドポイントなので、認証・認可・入力検証をアクションの中で必ず行う（Next.js のドキュメントにも明記されている）
 
@@ -636,9 +632,227 @@ npm run dev
 | 認可 | Server Action 内で自前（`auth()` など） | FormRequest の `authorize()` | Pundit / CanCanCan |
 | 検証済みデータ | `result.data` | `$request->validated()` | `article_params` |
 | 検証失敗時の応答 | Server Action が `{ errors, values }` を返す | 302 リダイレクト＋セッション | `render :new, status: :unprocessable_content` |
-| 入力値の復元 | `defaultValue={state.values.title}` | `old('title')` を明示 | `form_with` が自動 |
+| 入力値の復元 | `defaultValue={state.values.title}` | `old('title')` を明示 | `form_with` が自 |
 | エラーの表示 | `useActionState` の `state.errors` | `$errors` / `@error` | `@article.errors` |
 | エラーメッセージの言語 | zod スキーマに直接書く | `lang/ja/validation.php` | `config/locales/ja.yml` |
+
+---
+
+### 5. Eloquent基礎 — 2026-12-06 ✅ 完了
+
+**やったこと**
+
+- Prisma 7 + SQLite + driver adapter (`@prisma/adapter-better-sqlite3`) を導入。`prisma@7.10.1` と `@prisma/client@7.10.1` のバージョンを揃えた（`prisma@latest` は v8 RC だったため）
+- `prisma/schema.prisma` に `Article` モデルを定義（`title` / `body` / `publishedAt` / `createdAt` / `updatedAt`）。`publishedAt` に `@@index` を付けた
+- `prisma migrate dev --name init` でマイグレーションを作成・適用し、`prisma generate` で Prisma Client を生成
+- `lib/prisma.ts` に PrismaClient + driver adapter のシングルトンを作成し、Prisma Client 拡張で `article.published()` スコープを実装（`publishedAt` が null でなく、現在時刻以前のものだけ）
+- `lib/articles-db.ts` に DB アクセス関数を集約（`getPublishedArticles` / `getAllArticles` / `getArticleById` / `createArticle` / `updateArticle` / `deleteArticle`）
+- `app/articles/new/actions.ts` の zod スキーマに `publishedAt` を追加し、`createArticle` Server Action で Prisma 経由で保存するように変更
+- `app/articles/new/ArticleForm.tsx` に `publishedAt`（`datetime-local`）入力を追加
+- `app/articles/[id]/edit/actions.ts` と `ArticleEditForm.tsx` を新規作成。更新時に `publishedAt` が送られなかった場合は元の値を保持する
+- `app/articles/page.tsx` を Prisma ベースに書き換え。公開済み記事を `publishedAt` の新しい順で表示し、`map`（タイトル一覧の配列化）と `filter`（本文30文字以上の抽出）の例を追加
+- `app/articles/all/page.tsx`（新規）に全件管理画面を作成。公開状態バッジ（公開済み / 公開予定 / 未公開）を表示
+- `app/articles/[id]/page.tsx` を Prisma ベースに書き換え。詳細画面に編集リンクを追加
+- `app/api/articles/route.ts` と `[id]/route.ts` を Prisma ベースに書き換え
+- Vitest + jsdom + vite を導入し、`vitest.config.ts` と `vitest.setup.ts` を作成
+- `lib/prisma-test.ts` にテスト用 PrismaClient を作成し、テスト用 DB（`test.db`）を別ファイルに分離
+- `app/articles/articles.test.ts` に 3 グループ 10 件のテストを作成（CRUD 3件 / 公開スコープ 6件 / マスアサインメント 1件）。全件通過
+- `npm run build` と `npm run lint` が通ることを確認
+- `.gitignore` に `*.db` と IDE/AI agent 関連ディレクトリを追加
+
+**他フレームワークとの違いメモ**
+
+- **ORM の導入**。Laravel は Eloquent が標準、Rails は ActiveRecord が標準、Django は Django ORM が標準だが、Next.js には ORM が組み込まれていない。Prisma を別途導入する必要がある
+- **スコープ**。Laravel は `scopePublished()`、Rails は `scope :published`、Django は `ArticleQuerySet.published()` + `as_manager()`。Next.js + Prisma では Prisma Client 拡張 (`$extends`) で `article.published()` のように呼べる形にする。どれも「呼び出したクエリにだけ効くローカルスコープ」
+- **マスアサインメントの保護**。Laravel はモデルの `$fillable`（モデル側）、Rails はコントローラの Strong Parameters（`permit`）、Django はフォームの `Meta.fields` で実装する。Next.js には標準の保護が無いので、zod スキーマで `title` / `body` / `publishedAt` だけを取り出し、それ以外は Prisma に渡さない。スキーマに無いキーは `safeParse` の結果から消える。一方、`prisma.article.create({ data: リクエスト全体 })` のようにリクエストをそのまま渡す書き方には保護が無く、`id` などの余計な項目もそのまま渡ってしまう
+- **コレクション操作**。Laravel は `$articles->map(...)->all()` / `$articles->filter(...)`、Rails は `@articles.map { ... }` / `@articles.select { ... }` をテンプレート側で直接書ける。Next.js（JSX）も同様に `map` / `filter` をコンポーネント内で直接書ける
+- **日時の扱い**。`datetime-local` 入力は `YYYY-MM-DDTHH:MM` 形式。Prisma の `DateTime?` は JS の `Date` オブジェクトとして扱われる。保存時は Prisma が自動変換する
+
+**つまずいた点・注意点**
+
+- **`prisma@latest` は v8 RC で、`@prisma/client@latest` は v7.10.1**。バージョンが合わないと `prisma init` / `migrate` / `generate` が動作しない。`prisma@7.10.1` を明示的に指定する必要がある
+- **Prisma 7 の `schema.prisma` では `datasource db` に `url = env("DATABASE_URL")` を書けない**。`prisma7.config.ts` の `datasource.url` で指定する。`schema.prisma` には `datasource db { provider = "sqlite" }` だけ書く
+- **Prisma Client 拡張 (`$extends`) は型が複雑**。`basePrisma.$extends({ model: { article: { published() {...} } } })` とすると、`prisma.article.published()` で呼べる。ただし拡張後の型は Prisma が自動生成する
+- **`publishedAt` が送られなかった場合の保持**。Server Action の `formData.get("publishedAt") === null` で判定し、元の値を保持する。zod の `optional()` と `transform` の組み合わせで空文字 → `null` に変換する
+- **テスト用 DB は開発用と別ファイルにする**。`DATABASE_URL="file:./test.db"` で別の SQLite ファイルを使う。`vitest.setup.ts` で `prisma migrate deploy` を実行してテーブルを作成
+- **Vitest の `@/` パス解決**。`vitest.config.ts` の `resolve.alias` に `"@": path.resolve(__dirname, ".")` を設定しないと `@/lib/prisma-test` が解決できない
+- **開発サーバーの停止**。`kill` だけでは `next-server` が残ることがある。`ss -ltnp` で PID を確認して `kill` する
+
+#### 手を動かす課題：Article モデルに CRUD と公開済みスコープを実装する
+
+**1. Prisma 7 + SQLite をインストール**
+
+```bash
+npm install -D prisma@7.10.1 @types/better-sqlite3
+npm install @prisma/client@7.10.1 @prisma/adapter-better-sqlite3@7.10.1 better-sqlite3 dotenv
+```
+
+**2. Prisma を初期化**
+
+```bash
+npx prisma init --datasource-provider sqlite --output ../generated/prisma
+```
+
+**3. `prisma/schema.prisma` に Article モデルを定義**
+
+```prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Article {
+  id           Int       @id @default(autoincrement())
+  title        String
+  body         String
+  publishedAt  DateTime?  @map("published_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@index([publishedAt])
+  @@map("articles")
+}
+```
+
+**4. マイグレーションと Prisma Client 生成**
+
+```bash
+npx prisma migrate dev --name init
+npx prisma generate
+```
+
+**5. `lib/prisma.ts`（PrismaClient + スコープ拡張）**
+
+```ts
+import "dotenv/config";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "@/generated/prisma/client";
+
+const adapter = new PrismaBetterSqlite3({
+  url: process.env.DATABASE_URL ?? "file:./dev.db",
+});
+
+const basePrisma = new PrismaClient({ adapter });
+
+const prisma = basePrisma.$extends({
+  model: {
+    article: {
+      async published() {
+        return basePrisma.article.findMany({
+          where: {
+            publishedAt: { not: null, lte: new Date() },
+          },
+          orderBy: { publishedAt: "desc" },
+        });
+      },
+    },
+  },
+});
+
+export { prisma };
+```
+
+**6. `lib/articles-db.ts`（DB アクセス集約）**
+
+```ts
+import { prisma } from "./prisma";
+
+export type Article = {
+  id: number;
+  title: string;
+  body: string;
+  publishedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export async function getPublishedArticles(): Promise<Article[]> {
+  return prisma.article.published();
+}
+
+export async function getAllArticles(): Promise<Article[]> {
+  return prisma.article.findMany({
+    orderBy: { publishedAt: "desc" },
+  });
+}
+
+export async function getArticleById(id: number): Promise<Article | null> {
+  return prisma.article.findUnique({
+    where: { id },
+  });
+}
+
+export async function createArticle(data: {
+  title: string;
+  body: string;
+  publishedAt?: Date | null;
+}): Promise<Article> {
+  return prisma.article.create({ data });
+}
+
+export async function updateArticle(
+  id: number,
+  data: {
+    title: string;
+    body: string;
+    publishedAt?: Date | null;
+  },
+): Promise<Article> {
+  return prisma.article.update({
+    where: { id },
+    data,
+  });
+}
+
+export async function deleteArticle(id: number): Promise<Article> {
+  return prisma.article.delete({
+    where: { id },
+  });
+}
+```
+
+**7. zod スキーマ（マスアサインメント対策）**
+
+```ts
+const articleSchema = z.object({
+  title: z
+    .string({ error: "タイトルは必須です" })
+    .trim()
+    .min(1, { error: "タイトルは必須です" })
+    .max(100, { error: "タイトルは100文字以内で入力してください" }),
+  body: z
+    .string({ error: "本文は必須です" })
+    .trim()
+    .min(1, { error: "本文は必須です" }),
+  publishedAt: z
+    .string()
+    .transform((val) => (val === "" ? null : new Date(val)))
+    .optional(),
+});
+```
+
+**8. ビルド・lint・テストの確認**
+
+```bash
+npm run build
+npm run lint
+DATABASE_URL="file:./test.db" npx vitest run
+```
+
+#### Next.js と Laravel・Rails・Django の対応表（ORM / スコープ）
+
+| 項目 | Next.js（Prisma） | Laravel（Eloquent） | Rails（ActiveRecord） | Django |
+|---|---|---|---|---|
+| モデル定義 | `schema.prisma` の `model` | `php artisan make:model` | `rails generate model` | `models.py` の `class Article` |
+| マイグレーション | `prisma migrate dev` | `php artisan migrate` | `rails db:migrate` | `python manage.py migrate` |
+| スコープ | Prisma Client 拡張 (`$extends`) | `scopePublished()` | `scope :published` | `ArticleQuerySet.published()` + `as_manager()` |
+| マスアサインメント保護 | zod スキーマ（`safeParse`） | `$fillable`（モデル側） | Strong Parameters（`permit`） | `ModelForm.Meta.fields` |
+| コレクション操作 | `map` / `filter`（JS 配列） | `->map()` / `->filter()` | `.map` / `.select` | ビュー側で内包表記 |
+| 日時入力 | `datetime-local` | `datetime-local` | `datetime_field` | `DateTimeInput` |
 
 ---
 

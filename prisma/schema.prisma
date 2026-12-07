@@ -1,0 +1,23 @@
+// Prisma schema for nextjs-wsl (module 5: Eloquent基礎)
+// SQLite + Prisma 7 + driver adapter
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Article {
+  id           Int       @id @default(autoincrement())
+  title        String
+  body         String
+  publishedAt  DateTime?  @map("published_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@index([publishedAt])
+  @@map("articles")
+}

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from "next/server";
+import { updateArticle, deleteArticle } from "@/lib/articles-db";
 
 interface RouteParams {
   params: Promise<{
@@ -9,10 +10,16 @@ interface RouteParams {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
   const body = await request.json();
-  return NextResponse.json({ message: `記事を更新しました: ID = ${id}`, data: body });
+  const article = await updateArticle(Number(id), {
+    title: body.title,
+    body: body.body,
+    publishedAt: body.publishedAt ? new Date(body.publishedAt) : null,
+  });
+  return NextResponse.json({ message: `記事を更新しました: ID = ${id}`, data: article });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
-  return NextResponse.json({ message: `記事を削除しました: ID = ${id}` });
+  const article = await deleteArticle(Number(id));
+  return NextResponse.json({ message: `記事を削除しました: ID = ${id}`, data: article });
 }

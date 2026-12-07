@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-
+import Link from "next/link";
 import { createArticle, type ArticleFormState } from "./actions";
 
 const initialState: ArticleFormState = {
   errors: {},
-  values: { title: "", body: "" },
+  values: { title: "", body: "", publishedAt: "" },
   saved: false,
 };
 
@@ -14,10 +14,6 @@ export default function ArticleForm() {
   const [state, formAction, pending] = useActionState(createArticle, initialState);
 
   const errors = Object.values(state.errors).flat();
-
-  if (state.saved) {
-    return <p>記事を保存しました</p>;
-  }
 
   return (
     <>
@@ -32,7 +28,6 @@ export default function ArticleForm() {
         </div>
       )}
 
-      {/* noValidate: ブラウザの検証を止めて、Server Action の検証結果を表示する */}
       <form action={formAction} noValidate>
         <div className="mb-4">
           <label htmlFor="title" className="mb-1 block font-bold">
@@ -43,14 +38,12 @@ export default function ArticleForm() {
             id="title"
             name="title"
             defaultValue={state.values.title}
-            aria-invalid={state.errors.title ? true : undefined}
-            aria-describedby={state.errors.title ? "title-error" : undefined}
             className={`w-full rounded border px-2 py-1 ${
               state.errors.title ? "border-red-600" : "border-gray-400"
             }`}
           />
           {state.errors.title?.map((error) => (
-            <p key={error} id="title-error" className="mt-1 text-sm text-red-700">
+            <p key={error} className="mt-1 text-sm text-red-700">
               {error}
             </p>
           ))}
@@ -65,14 +58,32 @@ export default function ArticleForm() {
             name="body"
             rows={6}
             defaultValue={state.values.body}
-            aria-invalid={state.errors.body ? true : undefined}
-            aria-describedby={state.errors.body ? "body-error" : undefined}
             className={`w-full rounded border px-2 py-1 ${
               state.errors.body ? "border-red-600" : "border-gray-400"
             }`}
           />
           {state.errors.body?.map((error) => (
-            <p key={error} id="body-error" className="mt-1 text-sm text-red-700">
+            <p key={error} className="mt-1 text-sm text-red-700">
+              {error}
+            </p>
+          ))}
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="publishedAt" className="mb-1 block font-bold">
+            公開日時（空欄なら未公開）
+          </label>
+          <input
+            type="datetime-local"
+            id="publishedAt"
+            name="publishedAt"
+            defaultValue={state.values.publishedAt}
+            className={`w-full rounded border px-2 py-1 ${
+              state.errors.publishedAt ? "border-red-600" : "border-gray-400"
+            }`}
+          />
+          {state.errors.publishedAt?.map((error) => (
+            <p key={error} className="mt-1 text-sm text-red-700">
               {error}
             </p>
           ))}
@@ -86,6 +97,12 @@ export default function ArticleForm() {
           {pending ? "保存中..." : "保存する"}
         </button>
       </form>
+
+      <p className="mt-4">
+        <Link href="/articles" className="text-blue-600 underline">
+          一覧へ戻る
+        </Link>
+      </p>
     </>
   );
 }
