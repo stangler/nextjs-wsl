@@ -16,28 +16,28 @@ Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順�
 **やったこと**
 
 - WSL2（Ubuntu）上で、導入済みの mise を使って Node.js 26.14.0（LTS）を使用
-- `npx create-next-app@latest nextjs-wsl` で Next.js プロジェクトを作成
-- `npm run dev` で開発サーバーを起動し、ウェルカムページの表示を確認
+- `pnpm dlx create-next-app@latest nextjs-wsl` で Next.js プロジェクトを作成
+- `pnpm run dev` で開発サーバーを起動し、ウェルカムページの表示を確認
 
 **Laravel・Rails との違いメモ**
 
 - Next.js はフルスタックフレームワークだが、ORM やマイグレーションは組み込まれていない。Prisma などを別途導入する必要がある
-- `npm run dev` が Laravel の `php artisan serve` / Rails の `rails server` に相当する
-- `npm run build` と `npm start` が本番ビルド・起動に相当する（Laravel/Rails はインタプリタ型でビルド不要）
+- `pnpm run dev` が Laravel の `php artisan serve` / Rails の `rails server` に相当する
+- `pnpm run build` と `pnpm start` が本番ビルド・起動に相当する（Laravel/Rails はインタプリタ型でビルド不要）
 
 **フレームワーク比較**
 
 | 作業内容 | Ruby on Rails | Laravel | Next.js |
 | --- | --- | --- | --- |
-| プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `npx create-next-app@latest <app_name>` |
+| プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `pnpm dlx create-next-app@latest <app_name>` |
 | コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き） |
 | ルートの定義 | `config/routes.rb` に記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
 | モデルの生成 | `rails generate model <Name>` | `php artisan make:model <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | インタラクティブコンソール | `rails console` | `php artisan tinker` | なし（Node.js の `node` コマンドで代替） |
-| 開発サーバー起動 | `rails server` | `php artisan serve` | `npm run dev` |
-| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ） | `npm run build` |
-| 本番サーバー起動 | `rails server`（productionモード） | `php artisan serve` | `npm start` |
+| 開発サーバー起動 | `rails server` | `php artisan serve` | `pnpm run dev` |
+| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ） | `pnpm run build` |
+| 本番サーバー起動 | `rails server`（productionモード） | `php artisan serve` | `pnpm start` |
 
 **つまずいた点・注意点**
 
@@ -170,7 +170,7 @@ curl -X DELETE http://localhost:3000/api/articles/1
 - `lib/articles.ts` に記事データ（配列）と検索関数を作成
 - `app/articles/page.tsx`（一覧）と `app/articles/[id]/page.tsx`（詳細）を、共通レイアウトとコンポーネントを使う形に作り直し（存在しない ID は `notFound()` で 404）
 - Tailwind のスタイルが効かなかったため、`@tailwindcss/postcss` を導入し `postcss.config.mjs` を作成して解決
-- `npm run build` で型・ルートを確認し、ブラウザで `/articles`、`/articles/1`、`/articles/99`（404）を確認
+- `pnpm run build` で型・ルートを確認し、ブラウザで `/articles`、`/articles/1`、`/articles/99`（404）を確認
 
 **Laravel・Rails との違いメモ**
 
@@ -184,10 +184,10 @@ curl -X DELETE http://localhost:3000/api/articles/1
 
 **つまずいた点・注意点**
 
-- **Tailwind のスタイルが効かなかった**（ヘッダー背景なし・カード枠なし）。`npm run build` で `Unknown at rule: @theme` の警告が出ており、原因は `postcss.config.mjs` が無かったこと。`npm install -D @tailwindcss/postcss` と下記の設定ファイルで解決
+- **Tailwind のスタイルが効かなかった**（ヘッダー背景なし・カード枠なし）。`pnpm run build` で `Unknown at rule: @theme` の警告が出ており、原因は `postcss.config.mjs` が無かったこと。`pnpm add -D @tailwindcss/postcss` と下記の設定ファイルで解決
 - `params` は Promise なので `await` してから使う（モジュール2と同じ）
 - 動的ルートでは `generateStaticParams` を定義する
-- `npm install` 時の `ERESOLVE` 警告は、eslint 10 と `eslint-config-next` 系プラグインの peer 依存の食い違い。インストールは成功しており、今回の件とは無関係
+- `pnpm install` では、`pnpm peers check` で peer 依存の食い違い（eslint 10 と `eslint-plugin-import` 系、`vitest` が求める `@types/node` など）が出る。インストールは成功し、`build`・`lint`・テストも通るので、今回の件とは無関係（npm では `ERESOLVE` 警告として出ていた）
 - `dangerouslySetInnerHTML` は信頼できる HTML にだけ使う。ユーザー入力を出すと XSS の原因になる
 
 #### 手を動かす課題：記事一覧・詳細画面を共通レイアウト付きで作る
@@ -196,7 +196,7 @@ curl -X DELETE http://localhost:3000/api/articles/1
 
 ```bash
 mkdir -p lib components
-npm install -D @tailwindcss/postcss
+pnpm add -D @tailwindcss/postcss
 ```
 
 `postcss.config.mjs`：
@@ -351,13 +351,13 @@ export default async function ArticlesShowPage({ params }: ArticlesShowPageProps
 **7. ビルドで型・ルートを確認**
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 **8. ブラウザで動作確認**
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 - `http://localhost:3000/articles` → 一覧、リンク3件、共通ヘッダー・フッター
@@ -383,13 +383,13 @@ npm run dev
 
 **やったこと**
 
-- `npm install zod` で zod を追加（v4.6.7）
+- `pnpm add zod` で zod を追加（v4.6.7）
 - `app/articles/new/actions.ts` を作成し、`articleSchema`（title: 必須・最大100文字、body: 必須）と Server Action `createArticle` を実装。エラーメッセージは zod のスキーマに日本語で記述
 - Server Action は `useActionState` のシグネチャに合わせて `(prevState, formData)` を受け取り、NG のときは `{ errors, values, saved: false }` を返す
 - `app/articles/new/ArticleForm.tsx` を Client Component として作成。`useActionState` で結果を受け取り、`defaultValue={state.values.title}` で入力値を保持エラーを項目ごとに表示
 - `app/articles/new/page.tsx` はフォームを配置するだけの Server Component に変更
 - 空送信・title 101文字・title 100文字ちょうど・正常値の4パターンを、Playwright（headless Chrome）で実際にフォームを送信して確認（結果は下の「手を動かす課題」の手順6）
-- `npx tsc --noEmit` と `npm run build` が通ることを確認
+- `pnpm exec tsc --noEmit` と `pnpm run build` が通ることを確認
 
 **Laravel・Rails との違いメモ**
 
@@ -410,14 +410,14 @@ npm run dev
 - 入力値の保持に `defaultValue` を使っている。`value` + `onChange` の制御コンポーネントにすると、Server Action の結果を受け取るたびに state を同期させる必要が出て複雑になる
 - Server Action の戻り値はクライアントへシリアライズされる。DB のレコードをそのまま返さず、UI に必要な形だけを返す
 - `z.string().trim()` を入れると、前後の空白だけの入力を必須エラーにできる。`min(1)` より前に置くのがポイント
-- 開発サーバーの停止は `lsof -ti:3133 -sTCP:LISTEN | xargs -r kill` では効かないことがある。`next dev` は npm 経由のラッパーと `next-server` の2プロセス構成なので、`ss -ltnp` で実際のリスナー PID を確認して `kill` する
+- 開発サーバーの停止は `lsof -ti:3133 -sTCP:LISTEN | xargs -r kill` では効かないことがある。`pnpm run dev` は、`pnpm run dev` → `sh -c next dev` → `next dev` → `next-server` の4プロセス構成で、ポートを握るのは `next-server` なので、`ss -ltnp` で実際のリスナー PID を確認して `kill` する
 
 #### 手を動かす課題：Server Action と zod で記事投稿フォームを検証し、エラー時に入力値を残す
 
 **1. zod をインストール**
 
 ```bash
-npm install zod
+pnpm add zod
 ```
 
 **2. Server Action（`app/articles/new/actions.ts`）**
@@ -605,14 +605,14 @@ export default function ArticlesNewPage() {
 **5. 型とビルドの確認**
 
 ```bash
-npx tsc --noEmit
-npm run build
+pnpm exec tsc --noEmit
+pnpm run build
 ```
 
 **6. ブラウザで動作確認**
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 - `http://localhost:3000/articles/new` → フォームが表示される
@@ -657,7 +657,7 @@ npm run dev
 - Vitest + jsdom + vite を導入し、`vitest.config.ts` と `vitest.setup.ts` を作成
 - `lib/prisma-test.ts` にテスト用 PrismaClient を作成し、テスト用 DB（`test.db`）を別ファイルに分離
 - `app/articles/articles.test.ts` に 3 グループ 10 件のテストを作成（CRUD 3件 / 公開スコープ 6件 / マスアサインメント 1件）。全件通過
-- `npm run build` と `npm run lint` が通ることを確認
+- `pnpm run build` と `pnpm run lint` が通ることを確認
 - `.gitignore` に `*.db` と IDE/AI agent 関連ディレクトリを追加
 
 **他フレームワークとの違いメモ**
@@ -683,14 +683,15 @@ npm run dev
 **1. Prisma 7 + SQLite をインストール**
 
 ```bash
-npm install -D prisma@7.10.1 @types/better-sqlite3
-npm install @prisma/client@7.10.1 @prisma/adapter-better-sqlite3@7.10.1 better-sqlite3 dotenv
+pnpm add -D prisma@7.10.1 @types/better-sqlite3
+pnpm add @prisma/client@7.10.1 @prisma/adapter-better-sqlite3@7.10.1 better-sqlite3 dotenv
+pnpm approve-builds --all   # @prisma/engines・prisma・better-sqlite3 のビルドスクリプトを許可する
 ```
 
 **2. Prisma を初期化**
 
 ```bash
-npx prisma init --datasource-provider sqlite --output ../generated/prisma
+pnpm exec prisma init --datasource-provider sqlite --output ../generated/prisma
 ```
 
 **3. `prisma/schema.prisma` に Article モデルを定義**
@@ -721,8 +722,8 @@ model Article {
 **4. マイグレーションと Prisma Client 生成**
 
 ```bash
-npx prisma migrate dev --name init
-npx prisma generate
+pnpm exec prisma migrate dev --name init
+pnpm exec prisma generate
 ```
 
 **5. `lib/prisma.ts`（PrismaClient + スコープ拡張）**
@@ -838,9 +839,9 @@ const articleSchema = z.object({
 **8. ビルド・lint・テストの確認**
 
 ```bash
-npm run build
-npm run lint
-DATABASE_URL="file:./test.db" npx vitest run
+pnpm run build
+pnpm run lint
+DATABASE_URL="file:./test.db" pnpm exec vitest run
 ```
 
 #### Next.js と Laravel・Rails・Django の対応表（ORM / スコープ）
@@ -876,7 +877,7 @@ mise list
 
 ```bash
 cd ~/projects
-npx create-next-app@latest nextjs-wsl
+pnpm dlx create-next-app@latest nextjs-wsl
 ```
 
 推奨設定（recommended defaults）を選ぶと、以下が自動で設定される：
@@ -890,7 +891,7 @@ npx create-next-app@latest nextjs-wsl
 
 ```bash
 cd nextjs-wsl
-npm run dev
+pnpm run dev
 ```
 
 ブラウザで `http://localhost:3000` にアクセスすると、Next.js のウェルカムページが表示されます。
