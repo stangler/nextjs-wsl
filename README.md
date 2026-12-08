@@ -7,6 +7,47 @@ Next.js 学び直し用のリポジトリです。WSL 上の環境構築手順�
 
 ---
 
+## セットアップ手順（モジュール1の詳細記録）
+
+### 1. 前提条件
+
+- WSL2 がインストール済みであること
+- Ubuntu（この手順では 22.04 Jammy を想定）がセットアップ済みであること
+- mise で Node.js が管理されていること
+
+### 2. Node.js の確認
+
+```bash
+mise list
+```
+
+`node` が表示され、バージョンが `26.14.0` など LTS 系であることを確認する。
+
+### 3. Next.js プロジェクトの作成
+
+```bash
+cd ~/projects
+pnpm dlx create-next-app@latest nextjs-wsl
+```
+
+推奨設定（recommended defaults）を選ぶと、以下が自動で設定される：
+
+- TypeScript
+- ESLint
+- Tailwind CSS
+- App Router
+
+### 4. 開発サーバーの起動
+
+```bash
+cd nextjs-wsl
+pnpm run dev
+```
+
+ブラウザで `http://localhost:3000` にアクセスすると、Next.js のウェルカムページが表示されます。
+
+---
+
 ## 学習メモ
 
 モジュールごとに「やったこと」「Laravel・Rails との違い」「つまずいた点」を残します。新しいモジュールが終わるたびに、下に追記していきます。
@@ -854,47 +895,6 @@ DATABASE_URL="file:./test.db" pnpm exec vitest run
 | マスアサインメント保護 | zod スキーマ（`safeParse`） | `$fillable`（モデル側） | Strong Parameters（`permit`） | `ModelForm.Meta.fields` |
 | コレクション操作 | `map` / `filter`（JS 配列） | `->map()` / `->filter()` | `.map` / `.select` | ビュー側で内包表記 |
 | 日時入力 | `datetime-local` | `datetime-local` | `datetime_field` | `DateTimeInput` |
-
----
-
-## セットアップ手順（モジュール1の詳細記録）
-
-### 1. 前提条件
-
-- WSL2 がインストール済みであること
-- Ubuntu（この手順では 22.04 Jammy を想定）がセットアップ済みであること
-- mise で Node.js が管理されていること
-
-### 2. Node.js の確認
-
-```bash
-mise list
-```
-
-`node` が表示され、バージョンが `26.14.0` など LTS 系であることを確認する。
-
-### 3. Next.js プロジェクトの作成
-
-```bash
-cd ~/projects
-pnpm dlx create-next-app@latest nextjs-wsl
-```
-
-推奨設定（recommended defaults）を選ぶと、以下が自動で設定される：
-
-- TypeScript
-- ESLint
-- Tailwind CSS
-- App Router
-
-### 4. 開発サーバーの起動
-
-```bash
-cd nextjs-wsl
-pnpm run dev
-```
-
-ブラウザで `http://localhost:3000` にアクセスすると、Next.js のウェルカムページが表示されます。
 
 ---
 
